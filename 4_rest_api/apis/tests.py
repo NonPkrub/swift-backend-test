@@ -98,6 +98,11 @@ class SchoolApiTests(AuthenticatedTestCase):
         response = self.client.get(reverse("v1:school-list"))
         self.assertEqual(response.status_code, status.HTTP_401_UNAUTHORIZED)
 
+    def test_browsable_api_has_a_login_page(self):
+        self.client.force_authenticate(user=None)
+        response = self.client.get(reverse("rest_framework:login"))
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+
 
 class ClassroomApiTests(AuthenticatedTestCase):
     def setUp(self):
@@ -547,3 +552,64 @@ class StudentApiTests(AuthenticatedTestCase):
             teacher.classrooms.add(self.room_7_1)
         response = self.client.get(reverse("v1:school-detail", args=[self.school.id]))
         self.assertEqual(response.data["student_count"], 2)
+
+
+class QueryCountTests(AuthenticatedTestCase):
+    """Each list and detail runs a fixed number of queries, however many rows exist.
+
+    Every resource has five rows linked to each other, so an N+1 (one extra query
+    per row) would add at least five queries and break the pinned count.
+    """
+
+    def setUp(self):
+        super().setUp()
+        schools = [
+            School.objects.create(name=f"School {i}", short_name=f"S{i}")
+            for i in range(5)
+        ]
+        classrooms = [
+            Classroom.objects.create(school=school, grade=7, room=1)
+            for school in schools
+        ]
+        for i in range(5):
+            teacher = Teacher.objects.create(
+                first_name=f"Teacher {i}", last_name="Kru", gender="male"
+            )
+            teacher.classrooms.set(classrooms)
+            Student.objects.create(
+                first_name=f"Student {i}",
+                last_name="Dek",
+                gender="female",
+                classroom=classrooms[0],
+            )
+        self.first_ids = {
+            "school": schools[0].id,
+            "classroom": classrooms[0].id,
+            "teacher": Teacher.objects.first().id,
+            "student": Student.objects.first().id,
+        }
+
+    def test_list_query_counts(self):
+        cases = [
+            ("school", 1),  # schools
+            ("classroom", 1),  # classrooms (school is just the school_id column)
+            ("teacher", 2),  # teachers + one prefetch of all their classrooms
+            ("student", 1),  # students (classroom is just the classroom_id column)
+        ]
+        for resource, queries in cases:
+            with self.subTest(resource), self.assertNumQueries(queries):
+                response = self.client.get(reverse(f"v1:{resource}-list"))
+                self.assertEqual(len(response.data), 5)
+
+    def test_detail_query_counts(self):
+        cases = [
+            ("school", 1),  # school with three COUNTs from annotate()
+            ("classroom", 3),  # classroom + prefetch teachers + prefetch students
+            ("teacher", 2),  # teacher + prefetch classrooms
+            ("student", 1),  # student JOIN classroom (select_related)
+        ]
+        for resource, queries in cases:
+            url = reverse(f"v1:{resource}-detail", args=[self.first_ids[resource]])
+            with self.subTest(resource), self.assertNumQueries(queries):
+                response = self.client.get(url)
+                self.assertEqual(response.status_code, status.HTTP_200_OK)
