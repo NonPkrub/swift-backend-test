@@ -74,14 +74,15 @@ COMMIT;
 from django.db import transaction
 from django.db.models import F
 
+
 def transfer(from_id, to_id, amount):
-    with transaction.atomic():  # ขอบเขต transaction: ทั้งก้อนสำเร็จหรือ rollback ทั้งก้อน
+    # ขอบเขต transaction: ทั้งก้อนสำเร็จหรือ rollback ทั้งก้อน
+    with transaction.atomic():
         # lock ทั้งสองบัญชีตามลำดับ id เพื่อลดโอกาส deadlock
-        accounts = {
-            a.id: a
-            for a in Account.objects.select_for_update().filter(id__in=[from_id, to_id]).order_by("id")
-        }
-        if accounts[from_id].balance < amount:  # กฎธุรกิจที่แอปเช็คเอง (CHECK ใน DB เป็นด่านสุดท้าย)
+        locked = Account.objects.select_for_update().filter(id__in=[from_id, to_id])
+        accounts = {a.id: a for a in locked.order_by("id")}
+        # กฎธุรกิจที่แอปเช็คเอง (CHECK ใน DB เป็นด่านสุดท้าย)
+        if accounts[from_id].balance < amount:
             raise ValueError("insufficient balance")
         Account.objects.filter(id=from_id).update(balance=F("balance") - amount)
         Account.objects.filter(id=to_id).update(balance=F("balance") + amount)
