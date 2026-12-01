@@ -18,7 +18,6 @@ output = number can not be negative
 
 
 class Solution:
-
     def find_tailing_zeroes(self, number: int) -> int | str:
         if number < 0:
             return "number can not be negative"
@@ -38,5 +37,6 @@ if __name__ == "__main__":
     assert s.find_tailing_zeroes(25) == 6  # 25 = 5*5 adds two fives
     assert s.find_tailing_zeroes(100) == 24  # known value: 100! ends in 24 zeros
     assert s.find_tailing_zeroes(0) == 0  # 0! = 1
-    assert s.find_tailing_zeroes(-10) == "number can not be negative"  # docstring example 2
+    # docstring example 2
+    assert s.find_tailing_zeroes(-10) == "number can not be negative"
     print("all tests passed")

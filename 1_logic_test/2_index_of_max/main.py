@@ -18,7 +18,6 @@ output = list can not blank
 
 
 class Solution:
-
     def find_max_index(self, numbers: list) -> int | str:
         if not numbers:
             return "list can not blank"
