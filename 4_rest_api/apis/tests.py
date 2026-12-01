@@ -3,7 +3,7 @@ from django.urls import reverse
 from rest_framework import status
 from rest_framework.test import APITestCase
 
-from apis.models import Classroom, School, Teacher
+from apis.models import Classroom, School, Student, Teacher
 
 
 class AuthenticatedTestCase(APITestCase):
@@ -379,3 +379,171 @@ class TeacherApiTests(AuthenticatedTestCase):
         response = self.client.get(reverse("v1:school-detail", args=[self.school.id]))
         self.assertEqual(response.data["classroom_count"], 2)
         self.assertEqual(response.data["teacher_count"], 1)
+
+
+class StudentApiTests(AuthenticatedTestCase):
+    def setUp(self):
+        super().setUp()
+        self.school = School.objects.create(name="Satit", short_name="SATIT")
+        self.other_school = School.objects.create(name="Triam", short_name="TU")
+        self.room_7_1 = Classroom.objects.create(school=self.school, grade=7, room=1)
+        self.other_room = Classroom.objects.create(
+            school=self.other_school, grade=1, room=1
+        )
+        self.nida = Student.objects.create(
+            first_name="Nida",
+            last_name="Boonmee",
+            gender="female",
+            classroom=self.room_7_1,
+        )
+        self.krit = Student.objects.create(
+            first_name="Krit",
+            last_name="Saelim",
+            gender="male",
+            classroom=self.other_room,
+        )
+
+    def list_ids(self, params):
+        response = self.client.get(reverse("v1:student-list"), params)
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        return [s["id"] for s in response.data]
+
+    def test_create_with_classroom(self):
+        response = self.client.post(
+            reverse("v1:student-list"),
+            {
+                "first_name": "Ploy",
+                "last_name": "Sukjai",
+                "gender": "female",
+                "classroom": self.room_7_1.id,
+            },
+            format="json",
+        )
+        self.assertEqual(response.status_code, status.HTTP_201_CREATED)
+        self.assertEqual(response.data["classroom"], self.room_7_1.id)
+
+    def test_create_without_classroom(self):
+        response = self.client.post(
+            reverse("v1:student-list"),
+            {"first_name": "Ploy", "last_name": "Sukjai", "gender": "other"},
+            format="json",
+        )
+        self.assertEqual(response.status_code, status.HTTP_201_CREATED)
+        self.assertIsNone(Student.objects.get(id=response.data["id"]).classroom)
+
+    def test_list(self):
+        self.assertEqual(set(self.list_ids({})), {self.nida.id, self.krit.id})
+
+    def test_retrieve_shows_classroom(self):
+        response = self.client.get(reverse("v1:student-detail", args=[self.nida.id]))
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertEqual(response.data["first_name"], "Nida")
+        self.assertEqual(
+            response.data["classroom"],
+            {"id": self.room_7_1.id, "school": self.school.id, "grade": 7, "room": 1},
+        )
+
+    def test_retrieve_without_classroom_shows_null(self):
+        student = Student.objects.create(
+            first_name="Ploy", last_name="Sukjai", gender="female"
+        )
+        response = self.client.get(reverse("v1:student-detail", args=[student.id]))
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertIsNone(response.data["classroom"])
+
+    def test_update(self):
+        response = self.client.put(
+            reverse("v1:student-detail", args=[self.nida.id]),
+            {
+                "first_name": "Nida",
+                "last_name": "Rakthai",
+                "gender": "female",
+                "classroom": self.other_room.id,
+            },
+            format="json",
+        )
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.nida.refresh_from_db()
+        self.assertEqual(
+            (self.nida.last_name, self.nida.classroom), ("Rakthai", self.other_room)
+        )
+
+    def test_partial_update_can_unassign_classroom(self):
+        response = self.client.patch(
+            reverse("v1:student-detail", args=[self.nida.id]),
+            {"classroom": None},
+            format="json",
+        )
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.nida.refresh_from_db()
+        self.assertIsNone(self.nida.classroom)
+        self.assertEqual(self.nida.first_name, "Nida")
+
+    def test_delete(self):
+        response = self.client.delete(reverse("v1:student-detail", args=[self.nida.id]))
+        self.assertEqual(response.status_code, status.HTTP_204_NO_CONTENT)
+        self.assertFalse(Student.objects.filter(id=self.nida.id).exists())
+        self.assertTrue(Classroom.objects.filter(id=self.room_7_1.id).exists())
+
+    def test_filter_by_school(self):
+        self.assertEqual(self.list_ids({"school": self.school.id}), [self.nida.id])
+
+    def test_filter_by_classroom(self):
+        self.assertEqual(
+            self.list_ids({"classroom": self.other_room.id}), [self.krit.id]
+        )
+
+    def test_filter_by_first_name(self):
+        self.assertEqual(self.list_ids({"first_name": "NID"}), [self.nida.id])
+
+    def test_filter_by_last_name(self):
+        self.assertEqual(self.list_ids({"last_name": "saeli"}), [self.krit.id])
+
+    def test_filter_by_gender(self):
+        self.assertEqual(self.list_ids({"gender": "male"}), [self.krit.id])
+
+    def test_invalid_gender_returns_400(self):
+        response = self.client.post(
+            reverse("v1:student-list"),
+            {"first_name": "Ploy", "last_name": "Sukjai", "gender": "girl"},
+            format="json",
+        )
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertIn("gender", response.data)
+
+    def test_deleting_classroom_keeps_students_unassigned(self):
+        self.client.delete(reverse("v1:classroom-detail", args=[self.room_7_1.id]))
+        self.nida.refresh_from_db()
+        self.assertIsNone(self.nida.classroom)
+
+    def test_classroom_detail_lists_students(self):
+        response = self.client.get(
+            reverse("v1:classroom-detail", args=[self.room_7_1.id])
+        )
+        self.assertEqual(
+            response.data["students"],
+            [
+                {
+                    "id": self.nida.id,
+                    "first_name": "Nida",
+                    "last_name": "Boonmee",
+                    "gender": "female",
+                }
+            ],
+        )
+
+    def test_school_detail_counts_students(self):
+        Student.objects.create(
+            first_name="Ploy",
+            last_name="Sukjai",
+            gender="female",
+            classroom=self.room_7_1,
+        )
+        # Two teachers in the same room must not multiply the student count.
+        for name in ("Somchai", "Malee"):
+            teacher = Teacher.objects.create(
+                first_name=name, last_name="Kru", gender="other"
+            )
+            teacher.classrooms.add(self.room_7_1)
+        response = self.client.get(reverse("v1:school-detail", args=[self.school.id]))
+        self.assertEqual(response.data["student_count"], 2)

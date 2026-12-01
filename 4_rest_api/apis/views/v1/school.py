@@ -16,6 +16,7 @@ class SchoolViewSet(viewsets.ModelViewSet):
             queryset = queryset.annotate(
                 classroom_count=Count("classrooms", distinct=True),
                 teacher_count=Count("classrooms__teachers", distinct=True),
+                student_count=Count("classrooms__students", distinct=True),
             )
         return queryset
 

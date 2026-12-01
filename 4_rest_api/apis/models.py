@@ -50,3 +50,13 @@ class Person(models.Model):
 
 class Teacher(Person):
     classrooms = models.ManyToManyField(Classroom, related_name="teachers", blank=True)
+
+
+class Student(Person):
+    classroom = models.ForeignKey(
+        Classroom,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="students",
+    )

@@ -12,7 +12,7 @@ class ClassroomViewSet(viewsets.ModelViewSet):
     def get_queryset(self):
         queryset = super().get_queryset()
         if self.action == "retrieve":
-            queryset = queryset.prefetch_related("teachers")
+            queryset = queryset.prefetch_related("teachers", "students")
         return queryset
 
     def get_serializer_class(self):
