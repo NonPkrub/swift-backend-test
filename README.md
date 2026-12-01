@@ -39,3 +39,62 @@
 | **3** | **API Concept** | **5** | ข้อละ 2.5 คะแนน: ประเมินจากความถูกต้อง, ครบถ้วน, และความเข้าใจในเหตุผลที่อธิบาย |
 | **4** | **REST API (Django)** | **8** | ประเมินจากความครบถ้วนของ Requirement, โครงสร้างโค้ด, การใช้งาน Serializer/Filter, และ Best Practices |
 | | **รวมทั้งหมด** | **20** | |
+
+---
+
+## How to run (candidate)
+
+Every command runs from this `backend/` folder. Decisions and trade-offs are in [`NOTES.md`](NOTES.md).
+
+### 1. Install (Python 3.10)
+
+Django 5.0.4 needs Python 3.10 (pinned in `.python-version`). [uv](https://docs.astral.sh/uv/) downloads it if you don't have it.
+
+```bash
+uv venv --python 3.10
+uv pip install -r 4_rest_api/requirements.txt ruff
+source .venv/bin/activate        # Windows (Git Bash): source .venv/Scripts/activate
+                                 # Windows (PowerShell): .venv\Scripts\activate
+```
+
+### 2. Database and a user
+
+```bash
+cd 4_rest_api
+python manage.py migrate
+python manage.py createsuperuser   # asks for a username and password
+```
+
+### 3. Run the server and log in
+
+```bash
+python manage.py runserver
+```
+
+Open http://127.0.0.1:8000/api/v1/. Every endpoint needs a logged-in user, so the browser first asks for a username and password (HTTP Basic). Type the superuser's, or press Cancel and use the **Log in** link at the top right. The browsable API then lists the four resources: `schools`, `classrooms`, `teachers` and `students`.
+
+### 4. Run the API tests
+
+```bash
+python manage.py test apis
+python manage.py check
+```
+
+### 5. Run the Part 1 exercises and the Part 3 demo
+
+Each file checks itself with `assert`s and prints `all tests passed`.
+
+```bash
+cd ..   # back to backend/
+python 1_logic_test/1_find_tailing_zero/main.py
+python 1_logic_test/2_index_of_max/main.py
+python 1_logic_test/3_number_to_thai/main.py
+python 1_logic_test/4_number_to_roman/main.py
+python 3_api_concept/1_idempotency/main.py   # Part 3: idempotency key demo
+```
+
+### 6. Lint and format
+
+```bash
+ruff check . && ruff format --check .
+```

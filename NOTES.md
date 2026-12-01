@@ -8,3 +8,63 @@ Decisions a reviewer should know. Each one says what was chosen and why.
 - เอ็ด is used only when a higher digit sits in the **same group below ล้าน**: 11 สิบเอ็ด, 101 หนึ่งร้อยเอ็ด, 1,000,101 หนึ่งล้านหนึ่งร้อยเอ็ด.
 - When nothing sits before the 1 in its group, it stays หนึ่ง: **1,000,001 = หนึ่งล้านหนึ่ง**.
 - Why: the code reads the millions and the rest as two separate groups with the same function, so each group follows the same rule. The common rule ("any units 1 above 10 is เอ็ด") would give หนึ่งล้านเอ็ด instead. Both forms are in everyday use, and I found no Royal Institute ruling that settles it. Switching would change one condition.
+
+### Bad input returns a message, never raises
+The docstrings show errors as return values (`input = -1` → `number can not less than 0`), so every bad input returns a string in that style. The messages marked "mine" are not in a docstring.
+
+| Exercise | Input | Message |
+| --- | --- | --- |
+| Tailing zeros | negative | `number can not be negative` (docstring) |
+| Max index | empty list | `list can not blank` (docstring) |
+| Thai | below 0 | `number can not less than 0` (docstring) |
+| Thai | above 10,000,000 | `number can not more than 10000000` (mine, the docstring gives the range) |
+| Roman | below 0 | `number can not less than 0` (docstring) |
+| Roman | 0 | `number can not be zero` (mine) |
+| Roman | above 3999 | `number can not more than 3999` (mine) |
+
+### Max index: ties
+If the largest value appears twice, the **first** index wins: `[4, 9, 9]` → `1`. The loop replaces the answer only on a strictly bigger value (`>`), never on an equal one. This matches what `list.index(max(...))` would return.
+
+### Roman: 1 to 3999
+Roman numerals have no zero, and standard numerals stop at 3999 (MMMCMXCIX). 4000 would need a bar over a letter, which plain text can't show. So 0 and anything above 3999 return a message.
+
+## Part 4: REST API
+
+### Grade numbering
+A Classroom's grade is one number from 1 to 12: ป.1-6 = 1-6 and ม.1-6 = 7-12. One number sorts and filters simply, and validation rejects anything outside 1-12 with a 400. Room is the number after the slash (the ทับ), 1 or more. School, grade and room together are unique, and a School's short name is unique.
+
+### A Teacher's or Student's School comes through their Classroom (ADR 0001)
+Only Classroom stores a School. "Teachers at school X" means "teaches at least one classroom in X", so that filter joins through classrooms and uses `distinct=True`: a teacher with two rooms in the same school would otherwise be listed twice. The student filter needs no `distinct`, because a student has at most one classroom. I did not give Teacher and Student their own School field: two copies of the same fact can disagree, and the spec gives people only name, surname and gender. Full reasoning: `docs/adr/0001-school-belongs-to-classroom-only.md`.
+
+### Deleting: CASCADE vs SET_NULL
+- Deleting a **School** deletes its Classrooms (`CASCADE`). A classroom can't exist without a school.
+- Deleting a **Classroom** keeps its Students and sets their classroom to empty (`SET_NULL`). Removing a room must not delete people.
+- Deleting a Classroom removes it from its Teachers (many-to-many). The Teachers stay.
+
+### Login: kept the starter's IsAuthenticated
+The starter requires a logged-in user for every endpoint (`IsAuthenticated`), and I kept it. A school-records API should not be public. Basic and session login both work. I added DRF's own login pages at `/api-auth/` (one line in `exam_app/urls.py`) so the browsable API shows a **Log in** link. There are no custom auth endpoints.
+
+### No pagination
+The spec doesn't ask for it, so lists return every row. With a school-sized dataset that's fine. Adding it later is two settings (`DEFAULT_PAGINATION_CLASS` and `PAGE_SIZE`).
+
+### URLs and serializers
+- URLs are plural, from a DRF router: `/api/v1/schools/`, `/classrooms/`, `/teachers/`, `/students/`. The `v1` prefix leaves room for a future version.
+- Each resource has a **list** serializer and a **detail** serializer. Lists and writes use plain ids (a teacher's `classrooms: [1, 2]`). The detail adds what the spec asks to see: school counts, a classroom's teachers and students, a teacher's classrooms, a student's classroom.
+
+### Query efficiency
+Every list and detail runs a fixed number of queries, however many rows there are. `QueryCountTests` in `apis/tests.py` builds five linked rows of each model and pins the counts with `assertNumQueries`:
+
+| Endpoint | List | Detail | How |
+| --- | :---: | :---: | --- |
+| schools | 1 | 1 | detail: `annotate(Count(..., distinct=True))` puts the three counts in the same query |
+| classrooms | 1 | 3 | detail: classroom + one query for its teachers + one for its students (`prefetch_related`) |
+| teachers | 2 | 2 | `prefetch_related("classrooms")`: one query for the teachers, one for all their classrooms |
+| students | 1 | 1 | `select_related("classroom")`: the classroom comes in the same query (a JOIN) |
+
+Without the prefetch, the teacher list ran 6 queries for 5 teachers (one per teacher), and the test caught it. On a single detail page, prefetching gives the same count as lazy loading, because one object needs one query per relation either way. So the classroom detail's prefetch is not a speed-up. The test pins its count of 3 either way.
+
+`distinct=True` in the counts matters: a school's teachers are reached through classrooms, so a teacher in two rooms would otherwise be counted twice.
+
+### Tests and tooling
+- Tests send `Accept: application/json` (see `AuthenticatedTestCase`). The starter lists the browsable HTML renderer first, and that renderer reports a `204 No Content` as `200`, which would hide a broken delete.
+- `ruff.toml` ignores `RUF012`, because Django and DRF declare `Meta.fields` as plain class-level lists by design. It also skips `apis/migrations`, because Django generates those. The starter didn't pass ruff as shipped, so I formatted it first in its own commit (`fc81bd0`).
