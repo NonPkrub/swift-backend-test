@@ -4,7 +4,7 @@ The log for this half. It ships with the backend repo. Read it at the start of a
 
 ## Now
 - Parts 1-3 done (tickets 01-04). One human check left: the candidate reads the ACID and indexing answers aloud and can explain them (ticket 03).
-- Part 4 in progress: tickets 05-08 (School, Classroom, Teacher, Student APIs), then 09 (query-count tests, README, NOTES).
+- Part 4 APIs done (tickets 05-08, 56 API tests green). Next: ticket 09 (query-count tests, README run steps, finish NOTES.md).
 - Tickets: `.scratch/backend-exam/issues/` in the workspace. Spec: `.scratch/backend-exam/spec.md`.
 
 ## Done
@@ -14,7 +14,8 @@ The log for this half. It ships with the backend repo. Read it at the start of a
 - [x] Part 1 `number_to_roman`: greedy over a 13-entry table with the subtractive pairs; 1-3999
 - [x] Part 2 ACID, indexing (SQL claims checked with EXPLAIN on a scratch Postgres)
 - [x] Part 3 idempotency (runnable `3_api_concept/1_idempotency/main.py`), JSON vs Protobuf
-- [ ] Part 4 School, Classroom, Teacher, Student APIs, plus query-count tests, README and NOTES
+- [x] Part 4 School, Classroom, Teacher, Student APIs at `/api/v1/{schools,classrooms,teachers,students}/` (CRUD, filters, nested detail, counts)
+- [ ] Part 4 query-count tests, README, NOTES (ticket 09)
 
 ## Decided
 - Each logic file ends with an `if __name__ == "__main__":` assert block (docstring examples plus edges).
@@ -25,5 +26,6 @@ The log for this half. It ships with the backend repo. Read it at the start of a
 - Django: Classroom is the only owner of School (ADR 0001). Deleting a Classroom sets students' classroom to NULL; deleting a School cascades to its classrooms.
 
 ## Log
+- 12-01 night: tickets 05-08 done test-first. Starter ruff-formatted first (it failed lint as shipped). Tests send `Accept: application/json` (the browsable renderer comes first and masks 204s). `ruff.toml` ignores RUF012 (Django `Meta.fields`) and skips migrations. Student school filter has no `distinct` (one classroom per student, so no duplicate rows).
 - 12-01 night: tickets 01-04 done. Thai and Roman test-first; Thai 1,000,001 = หนึ่งล้านหนึ่ง kept and recorded in NOTES.md (common rule would say เอ็ด). Parts 2-3 answered in Thai with English terms.
 - 12-01: Python 3.10.20 venv (uv) with Django 5.0.4, DRF 3.15.1, django-filter 24.2 and ruff. Tailing zeros and max index done test-first.
