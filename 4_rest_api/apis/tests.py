@@ -10,9 +10,6 @@ class AuthenticatedTestCase(APITestCase):
     def setUp(self):
         user = User.objects.create_user(username="tester")
         self.client.force_authenticate(user=user)
-        # The starter lists BrowsableAPIRenderer first; ask for JSON like a real client
-        # (the HTML renderer reports a 204 as 200).
-        self.client.credentials(HTTP_ACCEPT="application/json")
 
 
 class SchoolApiTests(AuthenticatedTestCase):
@@ -613,3 +610,24 @@ class QueryCountTests(AuthenticatedTestCase):
             with self.subTest(resource), self.assertNumQueries(queries):
                 response = self.client.get(url)
                 self.assertEqual(response.status_code, status.HTTP_200_OK)
+
+
+class ContentNegotiationTests(APITestCase):
+    """What real clients get: curl/Postman send Accept: */*, a browser asks for HTML."""
+
+    def setUp(self):
+        self.client.force_authenticate(user=User.objects.create_user(username="tester"))
+        self.school = School.objects.create(name="Satit", short_name="SATIT")
+
+    def test_api_client_gets_json_and_a_real_204(self):
+        response = self.client.get(reverse("v1:school-list"), HTTP_ACCEPT="*/*")
+        self.assertEqual(response["Content-Type"], "application/json")
+        url = reverse("v1:school-detail", args=[self.school.id])
+        response = self.client.delete(url, HTTP_ACCEPT="*/*")
+        self.assertEqual(response.status_code, status.HTTP_204_NO_CONTENT)
+
+    def test_browser_still_gets_the_browsable_api(self):
+        response = self.client.get(
+            reverse("v1:school-list"), HTTP_ACCEPT="text/html,*/*;q=0.8"
+        )
+        self.assertTrue(response["Content-Type"].startswith("text/html"))

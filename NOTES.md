@@ -66,5 +66,5 @@ Without the prefetch, the teacher list ran 6 queries for 5 teachers (one per tea
 `distinct=True` in the counts matters: a school's teachers are reached through classrooms, so a teacher in two rooms would otherwise be counted twice.
 
 ### Tests and tooling
-- Tests send `Accept: application/json` (see `AuthenticatedTestCase`). The starter lists the browsable HTML renderer first, and that renderer reports a `204 No Content` as `200`, which would hide a broken delete.
+- JSON is the first renderer (the starter listed the browsable HTML renderer first). With HTML first, curl and Postman (`Accept: */*`) got the HTML page, and a delete answered `200` instead of `204`, because the HTML renderer rewrites 204 to 200. Browsers still get the browsable page because they ask for `text/html`. `ContentNegotiationTests` pins both.
 - `ruff.toml` ignores `RUF012`, because Django and DRF declare `Meta.fields` as plain class-level lists by design. It also skips `apis/migrations`, because Django generates those. The starter didn't pass ruff as shipped, so I formatted it first in its own commit (`fc81bd0`).
