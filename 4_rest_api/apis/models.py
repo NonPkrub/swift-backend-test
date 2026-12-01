@@ -29,3 +29,24 @@ class Classroom(models.Model):
 
     def __str__(self):
         return f"{self.school} {self.grade}/{self.room}"
+
+
+class Person(models.Model):
+    class Gender(models.TextChoices):
+        MALE = "male"
+        FEMALE = "female"
+        OTHER = "other"
+
+    first_name = models.CharField(max_length=100)
+    last_name = models.CharField(max_length=100)
+    gender = models.CharField(max_length=10, choices=Gender.choices)
+
+    class Meta:
+        abstract = True
+
+    def __str__(self):
+        return f"{self.first_name} {self.last_name}"
+
+
+class Teacher(Person):
+    classrooms = models.ManyToManyField(Classroom, related_name="teachers", blank=True)
