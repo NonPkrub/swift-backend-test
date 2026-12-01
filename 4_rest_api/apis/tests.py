@@ -604,7 +604,7 @@ class QueryCountTests(AuthenticatedTestCase):
     def test_detail_query_counts(self):
         cases = [
             ("school", 1),  # school with three COUNTs from annotate()
-            ("classroom", 3),  # classroom + prefetch teachers + prefetch students
+            ("classroom", 3),  # classroom, then its teachers, then its students
             ("teacher", 2),  # teacher + prefetch classrooms
             ("student", 1),  # student JOIN classroom (select_related)
         ]
