@@ -3,7 +3,7 @@
 The log for this half. It ships with the backend repo. Read it at the start of a session and update it before stopping: rewrite **Now**, tick **Done**, and add one **Log** line, newest first.
 
 ## Now
-- Parts 1-3 done (tickets 01-04). One human check left: the candidate reads the ACID and indexing answers aloud and can explain them (ticket 03).
+- Parts 1-3 done (tickets 01-04), incl. the candidate's read-aloud check on ACID and indexing.
 - Part 4 APIs done (tickets 05-08, 56 API tests green). Next: ticket 09 (query-count tests, README run steps, finish NOTES.md).
 - Tickets: `.scratch/backend-exam/issues/` in the workspace. Spec: `.scratch/backend-exam/spec.md`.
 
@@ -26,6 +26,7 @@ The log for this half. It ships with the backend repo. Read it at the start of a
 - Django: Classroom is the only owner of School (ADR 0001). Deleting a Classroom sets students' classroom to NULL; deleting a School cascades to its classrooms.
 
 ## Log
+- 12-01 night: candidate walked through ACID and indexing (/teach) and confirmed he can explain both aloud; ticket 03 closed.
 - 12-01 night: tickets 05-08 done test-first. Starter ruff-formatted first (it failed lint as shipped). Tests send `Accept: application/json` (the browsable renderer comes first and masks 204s). `ruff.toml` ignores RUF012 (Django `Meta.fields`) and skips migrations. Student school filter has no `distinct` (one classroom per student, so no duplicate rows).
 - 12-01 night: tickets 01-04 done. Thai and Roman test-first; Thai 1,000,001 = หนึ่งล้านหนึ่ง kept and recorded in NOTES.md (common rule would say เอ็ด). Parts 2-3 answered in Thai with English terms.
 - 12-01: Python 3.10.20 venv (uv) with Django 5.0.4, DRF 3.15.1, django-filter 24.2 and ruff. Tailing zeros and max index done test-first.
