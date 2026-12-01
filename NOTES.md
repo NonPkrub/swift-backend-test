@@ -57,11 +57,11 @@ Every list and detail runs a fixed number of queries, however many rows there ar
 | Endpoint | List | Detail | How |
 | --- | :---: | :---: | --- |
 | schools | 1 | 1 | detail: `annotate(Count(..., distinct=True))` puts the three counts in the same query |
-| classrooms | 1 | 3 | detail: classroom + one query for its teachers + one for its students (`prefetch_related`) |
+| classrooms | 1 | 3 | detail: classroom + one query for its teachers + one for its students |
 | teachers | 2 | 2 | `prefetch_related("classrooms")`: one query for the teachers, one for all their classrooms |
 | students | 1 | 1 | `select_related("classroom")`: the classroom comes in the same query (a JOIN) |
 
-Without the prefetch, the teacher list ran 6 queries for 5 teachers (one per teacher), and the test caught it. On a single detail page, prefetching gives the same count as lazy loading, because one object needs one query per relation either way. So the classroom detail's prefetch is not a speed-up. The test pins its count of 3 either way.
+Without the prefetch, the teacher list ran 6 queries for 5 teachers (one per teacher), and the test caught it. On a single detail page, prefetching gives the same count as lazy loading, because one object needs one query per relation either way. So the classroom detail has no prefetch: it would add a line without saving a query. The test pins its count of 3.
 
 `distinct=True` in the counts matters: a school's teachers are reached through classrooms, so a teacher in two rooms would otherwise be counted twice.
 

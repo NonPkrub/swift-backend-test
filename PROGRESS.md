@@ -4,7 +4,7 @@ The log for this half. It ships with the backend repo. Read it at the start of a
 
 ## Now
 - Parts 1-3 done (tickets 01-04), incl. the candidate's read-aloud check on ACID and indexing.
-- Part 4 APIs done (tickets 05-08, 56 API tests green). Next: ticket 09 (query-count tests, README run steps, finish NOTES.md).
+- **Backend complete** (tickets 01-09). 59 API tests, constant query counts pinned per endpoint, README run steps verified in a fresh copy, NOTES covers every decision. Next for this half: pre-ship review (ship/02) on Friday.
 - Tickets: `.scratch/backend-exam/issues/` in the workspace. Spec: `.scratch/backend-exam/spec.md`.
 
 ## Done
@@ -15,7 +15,7 @@ The log for this half. It ships with the backend repo. Read it at the start of a
 - [x] Part 2 ACID, indexing (SQL claims checked with EXPLAIN on a scratch Postgres)
 - [x] Part 3 idempotency (runnable `3_api_concept/1_idempotency/main.py`), JSON vs Protobuf
 - [x] Part 4 School, Classroom, Teacher, Student APIs at `/api/v1/{schools,classrooms,teachers,students}/` (CRUD, filters, nested detail, counts)
-- [ ] Part 4 query-count tests, README, NOTES (ticket 09)
+- [x] Part 4 query-count tests, README run steps, NOTES (ticket 09)
 
 ## Decided
 - Each logic file ends with an `if __name__ == "__main__":` assert block (docstring examples plus edges).
@@ -26,6 +26,7 @@ The log for this half. It ships with the backend repo. Read it at the start of a
 - Django: Classroom is the only owner of School (ADR 0001). Deleting a Classroom sets students' classroom to NULL; deleting a School cascades to its classrooms.
 
 ## Log
+- 12-01 night: ticket 09. Query counts pinned (each proven to fail with its optimisation removed); DRF login pages at /api-auth/ for the browsable API; removed the classroom-detail prefetch (saved no query on a single object).
 - 12-01 night: candidate walked through ACID and indexing (/teach) and confirmed they can explain both aloud; ticket 03 closed.
 - 12-01 night: tickets 05-08 done test-first. Starter ruff-formatted first (it failed lint as shipped). Tests send `Accept: application/json` (the browsable renderer comes first and masks 204s). `ruff.toml` ignores RUF012 (Django `Meta.fields`) and skips migrations. Student school filter has no `distinct` (one classroom per student, so no duplicate rows).
 - 12-01 night: tickets 01-04 done. Thai and Roman test-first; Thai 1,000,001 = หนึ่งล้านหนึ่ง kept and recorded in NOTES.md (common rule would say เอ็ด). Parts 2-3 answered in Thai with English terms.
