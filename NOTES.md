@@ -96,4 +96,4 @@ All come from the starter's dev settings:
 - Not fixed on purpose: it needs two requests at the same moment. Production fix: a custom exception handler that maps `IntegrityError` to `400`, with a test that forces the race.
 
 ### Also not done for a local exam
-- No pagination and no rate limiting. Production: `PageNumberPagination` and DRF throttles.
+- No rate limiting (pagination: see "No pagination" above). Production: DRF throttles (`AnonRateThrottle`, `UserRateThrottle`).
