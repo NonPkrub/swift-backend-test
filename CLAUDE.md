@@ -1,5 +1,6 @@
 # Backend exam
 
+Progress and session log for this half: @PROGRESS.md. Update it before stopping.
 Brief + rubric: `README.md` /20: logic **2** · DB concept **5** · API concept **5** · Django REST **8**. Part 4 spec: `4_rest_api/api_exam.md`.
 
 # Gotchas
