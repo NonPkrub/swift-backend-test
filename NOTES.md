@@ -68,3 +68,32 @@ Without the prefetch, the teacher list ran 6 queries for 5 teachers (one per tea
 ### Tests and tooling
 - JSON is the first renderer (the starter listed the browsable HTML renderer first). With HTML first, curl and Postman (`Accept: */*`) got the HTML page, and a delete answered `200` instead of `204`, because the HTML renderer rewrites 204 to 200. Browsers still get the browsable page because they ask for `text/html`. `ContentNegotiationTests` pins both.
 - `ruff.toml` ignores `RUF012`, because Django and DRF declare `Meta.fields` as plain class-level lists by design. It also skips `apis/migrations`, because Django generates those. The starter didn't pass ruff as shipped, so I formatted it first in its own commit (`fc81bd0`).
+
+## Production notes
+
+This runs as Swift shipped it: a local dev setup. These are the known gaps and what production would change. Nothing here was changed in code, so the project still clones and runs as given.
+
+### Django 5.0.4 is pinned and has known security fixes after it
+- The brief pins `requirements.txt`, so Django stays at 5.0.4. Later 5.0.x releases fixed security issues, for example:
+  - [5.0.7](https://www.djangoproject.com/weblog/2024/jul/09/security-releases/): directory traversal in `Storage.save()`, username enumeration by timing, `urlize` denial-of-service.
+  - [5.0.8](https://www.djangoproject.com/weblog/2024/aug/06/security-releases/): SQL injection in `QuerySet.values()` / `values_list()` on JSON fields, `floatformat` memory exhaustion.
+  - [5.0.9](https://www.djangoproject.com/weblog/2024/sep/03/security-releases/), [5.0.11](https://www.djangoproject.com/weblog/2025/jan/14/security-releases/), [5.0.14](https://www.djangoproject.com/weblog/2025/apr/02/security-releases/).
+- This code uses none of `urlize`, `floatformat`, `values()` / `values_list()`, `JSONField` or `GenericIPAddressField` (searched).
+- One does reach this project: CVE-2025-27556, a denial-of-service in Django's `LoginView` on Windows. The browsable API's `/api-auth/login/` uses that view.
+- Production: upgrade to a supported Django release (5.0.14 is the last 5.0.x release found), then rerun the tests.
+
+### `manage.py check --deploy` reports 7 warnings
+All come from the starter's dev settings:
+- `DEBUG = True` (W018) and an empty `ALLOWED_HOSTS` (W020).
+- A `django-insecure-` `SECRET_KEY` committed in `settings.py` (W009). It is the starter's dev key, so nothing real leaks, but production reads a long random key from an environment variable.
+- No HTTPS hardening: `SECURE_HSTS_SECONDS` (W004), `SECURE_SSL_REDIRECT` (W008), `SESSION_COOKIE_SECURE` (W012), `CSRF_COOKIE_SECURE` (W016).
+- Related: Basic auth sends the password with every request, so it is only safe over HTTPS.
+
+### Two simultaneous duplicate creates: the second gets a 500
+- A normal duplicate `short_name` gets a clean `400` from the serializer's unique check.
+- If two requests with the same `short_name` both pass that check before either saves, the database's unique constraint rejects the second, and it answers `500` instead of `400`. DRF's exception handler only converts its own exceptions, `Http404` and `PermissionDenied`, so `IntegrityError` is not turned into a 400. Reproduced by saving a rival school between validation and save.
+- The data stays correct: the database constraint still blocks the duplicate. Only the status code is wrong. The same race applies to Classroom's unique (school, grade, room).
+- Not fixed on purpose: it needs two requests at the same moment. Production fix: a custom exception handler that maps `IntegrityError` to `400`, with a test that forces the race.
+
+### Also not done for a local exam
+- No pagination and no rate limiting. Production: `PageNumberPagination` and DRF throttles.

@@ -26,6 +26,7 @@ The log for this half. It ships with the backend repo. Read it at the start of a
 - Django: Classroom is the only owner of School (ADR 0001). Deleting a Classroom sets students' classroom to NULL; deleting a School cascades to its classrooms.
 
 ## Log
+- 12-01 night: NOTES gained Production notes (Django CVEs after 5.0.4, 7 `check --deploy` warnings, the duplicate-create race that answers 500). Researched and reproduced; the race is noted, not fixed (user's call).
 - 12-01 night: blast radius. Starter lint-fix proven AST-identical (only unused imports dropped). Found and fixed (test-first): HTML renderer listed first made curl/Postman get HTML and a delete answer 200; JSON is now first, browsers still get the browsable page.
 - 12-01 night: ticket 09. Query counts pinned (each proven to fail with its optimisation removed); DRF login pages at /api-auth/ for the browsable API; removed the classroom-detail prefetch (saved no query on a single object).
 - 12-01 night: candidate walked through ACID and indexing (/teach) and confirmed they can explain both aloud; ticket 03 closed.
