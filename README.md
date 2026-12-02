@@ -57,6 +57,8 @@ source .venv/bin/activate        # Windows (Git Bash): source .venv/Scripts/acti
                                  # Windows (PowerShell): .venv\Scripts\activate
 ```
 
+No uv? Make the venv with Python 3.10 itself (`py -3.10 -m venv .venv` on Windows, `python3.10 -m venv .venv` elsewhere), activate it as above, then `pip install -r 4_rest_api/requirements.txt ruff`.
+
 ### 2. Database and a user
 
 ```bash
@@ -65,6 +67,8 @@ python manage.py migrate
 python manage.py createsuperuser   # asks for a username and password
 ```
 
+In Git Bash, `createsuperuser` may print `Superuser creation skipped due to not running in a TTY`. Run it as `winpty python manage.py createsuperuser`, or from PowerShell.
+
 ### 3. Run the server and log in
 
 ```bash
@@ -72,6 +76,10 @@ python manage.py runserver
 ```
 
 Open http://127.0.0.1:8000/api/v1/. Every endpoint needs a logged-in user, so the browser first asks for a username and password (HTTP Basic). Type the superuser's, or press Cancel and use the **Log in** link at the top right. The browsable API then lists the four resources: `schools`, `classrooms`, `teachers` and `students`. From Postman or curl, keep the trailing slash (`/api/v1/schools/`): a POST to `/api/v1/schools` without it gets Django's debug error page.
+
+- The API reads JSON only (the starter's parser setting). In the browsable API, the form at the bottom of each page is a JSON text box, pre-filled with the fields. Edit it and press POST, PUT or PATCH.
+- Git Bash's `curl` mangles Thai text typed on the command line, and the API answers `400 JSON parse error`. Put the body in a UTF-8 file and send it with `--data-binary @body.json`. PowerShell's `curl.exe` and Postman send Thai as is.
+- Stop the server with Ctrl+C before step 4, or run step 4 in a second terminal with the venv activated.
 
 ### 4. Run the API tests
 

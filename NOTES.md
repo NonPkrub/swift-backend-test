@@ -42,7 +42,7 @@ Only Classroom stores a School. "Teachers at school X" means "teaches at least o
 - Deleting a Classroom removes it from its Teachers (many-to-many). The Teachers stay.
 
 ### Login: kept the starter's IsAuthenticated
-The starter requires a logged-in user for every endpoint (`IsAuthenticated`), and I kept it. A school-records API should not be public. Basic and session login both work. I added DRF's own login pages at `/api-auth/` (one line in `exam_app/urls.py`) so the browsable API shows a **Log in** link. There are no custom auth endpoints.
+The starter requires a logged-in user for every endpoint (`IsAuthenticated`), and I kept it. A school-records API should not be public. Basic and session login both work. I added DRF's own login pages at `/api-auth/` (one line in `exam_app/urls.py`) so the browsable API shows a **Log in** link. A login opened at `/api-auth/login/` directly lands on `/api/v1/` (`LOGIN_REDIRECT_URL`), not Django's default `/accounts/profile/`, which this project doesn't route. There are no custom auth endpoints.
 
 ### No pagination
 The spec doesn't ask for it, so lists return every row. With a school-sized dataset that's fine. Adding it later is two settings (`DEFAULT_PAGINATION_CLASS` and `PAGE_SIZE`).
