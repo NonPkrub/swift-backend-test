@@ -49,6 +49,7 @@ The spec doesn't ask for it, so lists return every row. With a school-sized data
 
 ### URLs and serializers
 - URLs are plural, from a DRF router: `/api/v1/schools/`, `/classrooms/`, `/teachers/`, `/students/`. The `v1` prefix leaves room for a future version.
+- Every URL ends with a slash. A `GET` without it is redirected (301). A `POST`, `PUT`, `PATCH` or `DELETE` without it cannot be redirected without losing its body, so Django's debug mode (`APPEND_SLASH`, on in the starter) answers with an error page instead. Seen in the bug hunt; left as Django's default rather than changing the router.
 - Each resource has a **list** serializer and a **detail** serializer. Lists and writes use plain ids (a teacher's `classrooms: [1, 2]`). The detail adds what the spec asks to see: school counts, a classroom's teachers and students, a teacher's classrooms, a student's classroom.
 - Updates follow DRF's defaults, because the spec only says "update". Sending `classrooms` replaces a teacher's whole list (`[]` clears it); it never appends. A `PUT` must send every required field, but an optional one it leaves out (a teacher's `classrooms`, a student's `classroom`, a school's `address`) keeps its current value. To clear a field, send it empty or `null`.
 

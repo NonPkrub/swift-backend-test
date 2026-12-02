@@ -71,7 +71,7 @@ python manage.py createsuperuser   # asks for a username and password
 python manage.py runserver
 ```
 
-Open http://127.0.0.1:8000/api/v1/. Every endpoint needs a logged-in user, so the browser first asks for a username and password (HTTP Basic). Type the superuser's, or press Cancel and use the **Log in** link at the top right. The browsable API then lists the four resources: `schools`, `classrooms`, `teachers` and `students`.
+Open http://127.0.0.1:8000/api/v1/. Every endpoint needs a logged-in user, so the browser first asks for a username and password (HTTP Basic). Type the superuser's, or press Cancel and use the **Log in** link at the top right. The browsable API then lists the four resources: `schools`, `classrooms`, `teachers` and `students`. From Postman or curl, keep the trailing slash (`/api/v1/schools/`): a POST to `/api/v1/schools` without it gets Django's debug error page.
 
 ### 4. Run the API tests
 
