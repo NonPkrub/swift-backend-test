@@ -40,7 +40,6 @@ if __name__ == "__main__":
     assert retry == first
     assert len(payments) == 1, "the payment must be created exactly once"
 
-    # A new key is a new payment.
     other = create_payment("key-xyz", body)
     print("new key           :", other)
     assert other == (201, {"id": 2, "amount": 500})

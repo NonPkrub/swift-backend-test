@@ -48,7 +48,6 @@ class ClassroomDetailSerializer(ClassroomSerializer):
 
 
 class TeacherSerializer(serializers.ModelSerializer):
-    # Writes and list reads use classroom ids.
     class Meta:
         model = Teacher
         fields = ["id", "first_name", "last_name", "gender", "classrooms"]
@@ -59,7 +58,6 @@ class TeacherDetailSerializer(TeacherSerializer):
 
 
 class StudentSerializer(serializers.ModelSerializer):
-    # Writes and list reads use the classroom id (or null).
     class Meta:
         model = Student
         fields = ["id", "first_name", "last_name", "gender", "classroom"]

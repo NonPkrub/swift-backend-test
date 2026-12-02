@@ -37,7 +37,6 @@ class ApiEndToEndTests(LiveServerTestCase):
     def setUp(self):
         User.objects.create_user(username="e2e", password=PASSWORD)
         self.auth = basic_auth("e2e", PASSWORD)
-        # Two schools; Satit has rooms 7/1 and 7/2, Triam has 1/1.
         self.satit = School.objects.create(
             name="Satit Demonstration", short_name="SATIT"
         )
@@ -45,7 +44,6 @@ class ApiEndToEndTests(LiveServerTestCase):
         self.room_7_1 = Classroom.objects.create(school=self.satit, grade=7, room=1)
         self.room_7_2 = Classroom.objects.create(school=self.satit, grade=7, room=2)
         self.room_1_1 = Classroom.objects.create(school=self.triam, grade=1, room=1)
-        # Somchai teaches both Satit rooms; Malee teaches at Triam.
         self.somchai = Teacher.objects.create(
             first_name="Somchai", last_name="Jaidee", gender="male"
         )
@@ -54,7 +52,6 @@ class ApiEndToEndTests(LiveServerTestCase):
             first_name="Malee", last_name="Srisuk", gender="female"
         )
         self.malee.classrooms.set([self.room_1_1])
-        # Nida is in Satit 7/1, Krit in Triam 1/1, Ploy has no classroom.
         self.nida = Student.objects.create(
             first_name="Nida",
             last_name="Boonmee",
@@ -108,7 +105,6 @@ class ApiEndToEndTests(LiveServerTestCase):
                         self.assertEqual(status, 401)
 
     def test_crud_round_trip_for_every_resource(self):
-        # resource, create body, full update (PUT) body, partial update (PATCH) body
         cases = [
             (
                 "schools",
@@ -265,7 +261,6 @@ class ApiEndToEndTests(LiveServerTestCase):
         self.assertIsNone(ploy["classroom"])
 
     def test_every_listed_filter(self):
-        # resource, query params, expected ids
         cases = [
             ("schools", {"name": "satit"}, {self.satit.id}),
             (
@@ -310,7 +305,6 @@ class ApiEndToEndTests(LiveServerTestCase):
     def test_invalid_writes_are_400_with_the_field_named(self):
         satit, room = self.satit.id, self.room_7_1.id
         person = {"first_name": "A", "last_name": "B", "gender": "male"}
-        # method, path, body, field named in the error
         cases = [
             (
                 "POST",

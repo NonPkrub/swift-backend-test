@@ -7,7 +7,7 @@ from apis.models import Classroom, School, Student, Teacher
 
 
 class AuthenticatedTestCase(APITestCase):
-    list_url = ""  # set by test classes that call list_ids
+    list_url = ""
 
     def setUp(self):
         user = User.objects.create_user(username="tester")
@@ -600,7 +600,7 @@ class QueryCountTests(AuthenticatedTestCase):
 
     def test_list_query_counts(self):
         cases = [
-            ("school", 1),  # schools
+            ("school", 1),
             ("classroom", 1),  # classrooms (school is just the school_id column)
             ("teacher", 2),  # teachers + one prefetch of all their classrooms
             ("student", 1),  # students (classroom is just the classroom_id column)

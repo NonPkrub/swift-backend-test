@@ -81,6 +81,7 @@ A pre-ship review raised these. Each was weighed and left as it is:
 - Each viewset repeats `if self.action == "retrieve": return <Detail>Serializer`. It is DRF's documented way to pick a serializer per action, and four short copies are easier to read than a shared mixin.
 - `first_name`, `last_name` and `gender` are listed in several serializers and filters. The models share them through the abstract `Person` base; the explicit field lists keep each API shape readable on its own.
 - `apis/admin.py` is the starter's empty file. The admin site is not part of the brief.
+- `StudentViewSet` uses `select_related("classroom")` for every action, so the list also joins the classroom table it does not show. The list is still one query, and limiting the join to the detail page would add a branch to save nothing measurable.
 - The starter's files were reformatted by ruff, in their own commit, so the real changes stay easy to find.
 
 ## Production notes

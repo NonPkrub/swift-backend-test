@@ -35,7 +35,7 @@ if __name__ == "__main__":
     s = Solution()
     assert s.find_tailing_zeroes(7) == 1  # docstring example 1: 7! = 5040
     assert s.find_tailing_zeroes(25) == 6  # 25 = 5*5 adds two fives
-    assert s.find_tailing_zeroes(100) == 24  # known value: 100! ends in 24 zeros
+    assert s.find_tailing_zeroes(100) == 24
     assert s.find_tailing_zeroes(0) == 0  # 0! = 1
     # docstring example 2
     assert s.find_tailing_zeroes(-10) == "number can not be negative"
