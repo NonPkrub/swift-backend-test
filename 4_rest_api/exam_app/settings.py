@@ -72,6 +72,9 @@ REST_FRAMEWORK = {
     "DEFAULT_FILTER_BACKENDS": ["django_filters.rest_framework.DjangoFilterBackend"],
 }
 
+# A login opened at /api-auth/login/ with no ?next= goes to the API, not /accounts/profile/.
+LOGIN_REDIRECT_URL = "v1:api-root"
+
 ROOT_URLCONF = "exam_app.urls"
 
 TEMPLATES = [

@@ -100,6 +100,17 @@ class SchoolApiTests(AuthenticatedTestCase):
         response = self.client.get(reverse("rest_framework:login"))
         self.assertEqual(response.status_code, status.HTTP_200_OK)
 
+    def test_login_page_opened_directly_lands_on_the_api(self):
+        # Without ?next=, Django sends a fresh login to /accounts/profile/ (a 404).
+        self.client.force_authenticate(user=None)
+        User.objects.create_user(username="grader", password="pw")
+        response = self.client.post(
+            reverse("rest_framework:login"), {"username": "grader", "password": "pw"}
+        )
+        self.assertRedirects(
+            response, reverse("v1:api-root"), fetch_redirect_response=False
+        )
+
 
 class ClassroomApiTests(AuthenticatedTestCase):
     def setUp(self):
