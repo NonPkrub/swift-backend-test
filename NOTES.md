@@ -50,6 +50,7 @@ The spec doesn't ask for it, so lists return every row. With a school-sized data
 ### URLs and serializers
 - URLs are plural, from a DRF router: `/api/v1/schools/`, `/classrooms/`, `/teachers/`, `/students/`. The `v1` prefix leaves room for a future version.
 - Each resource has a **list** serializer and a **detail** serializer. Lists and writes use plain ids (a teacher's `classrooms: [1, 2]`). The detail adds what the spec asks to see: school counts, a classroom's teachers and students, a teacher's classrooms, a student's classroom.
+- Updates follow DRF's defaults, because the spec only says "update". Sending `classrooms` replaces a teacher's whole list (`[]` clears it); it never appends. A `PUT` must send every required field, but an optional one it leaves out (a teacher's `classrooms`, a student's `classroom`, a school's `address`) keeps its current value. To clear a field, send it empty or `null`.
 
 ### Query efficiency
 Every list and detail runs a fixed number of queries, however many rows there are. `QueryCountTests` in `apis/tests.py` builds five linked rows of each model and pins the counts with `assertNumQueries`:
