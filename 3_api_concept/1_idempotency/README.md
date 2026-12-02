@@ -81,7 +81,7 @@ def create_payment(idempotency_key, body):
 
 `__main__` block จำลอง retry หลัง timeout แล้ว `assert` ว่า payment ถูกสร้าง **ครั้งเดียว**
 
-ผลการรัน (`cd backend && .venv/Scripts/python 3_api_concept/1_idempotency/main.py`)
+ผลการรัน (จากโฟลเดอร์ `backend/` เมื่อ activate venv แล้ว: `python 3_api_concept/1_idempotency/main.py`)
 
 ```text
 first request     : (201, {'id': 1, 'amount': 500})

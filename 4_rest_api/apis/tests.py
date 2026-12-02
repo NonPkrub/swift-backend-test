@@ -7,9 +7,16 @@ from apis.models import Classroom, School, Student, Teacher
 
 
 class AuthenticatedTestCase(APITestCase):
+    list_url = ""  # set by test classes that call list_ids
+
     def setUp(self):
         user = User.objects.create_user(username="tester")
         self.client.force_authenticate(user=user)
+
+    def list_ids(self, params):
+        response = self.client.get(reverse(self.list_url), params)
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        return [row["id"] for row in response.data]
 
 
 class SchoolApiTests(AuthenticatedTestCase):
@@ -231,6 +238,8 @@ class ClassroomApiTests(AuthenticatedTestCase):
 
 
 class TeacherApiTests(AuthenticatedTestCase):
+    list_url = "v1:teacher-list"
+
     def setUp(self):
         super().setUp()
         self.school = School.objects.create(name="Satit", short_name="SATIT")
@@ -249,11 +258,6 @@ class TeacherApiTests(AuthenticatedTestCase):
             first_name="Malee", last_name="Srisuk", gender="female"
         )
         self.malee.classrooms.set([self.other_room])
-
-    def list_ids(self, params):
-        response = self.client.get(reverse("v1:teacher-list"), params)
-        self.assertEqual(response.status_code, status.HTTP_200_OK)
-        return [t["id"] for t in response.data]
 
     def test_create_with_classroom_ids(self):
         response = self.client.post(
@@ -395,6 +399,8 @@ class TeacherApiTests(AuthenticatedTestCase):
 
 
 class StudentApiTests(AuthenticatedTestCase):
+    list_url = "v1:student-list"
+
     def setUp(self):
         super().setUp()
         self.school = School.objects.create(name="Satit", short_name="SATIT")
@@ -415,11 +421,6 @@ class StudentApiTests(AuthenticatedTestCase):
             gender="male",
             classroom=self.other_room,
         )
-
-    def list_ids(self, params):
-        response = self.client.get(reverse("v1:student-list"), params)
-        self.assertEqual(response.status_code, status.HTTP_200_OK)
-        return [s["id"] for s in response.data]
 
     def test_create_with_classroom(self):
         response = self.client.post(

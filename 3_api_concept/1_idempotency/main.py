@@ -7,7 +7,7 @@ the server returns the saved response and does not charge twice.
 
 import itertools
 
-# ponytail: in-memory dict; production keeps this in a DB/Redis with a unique key and a TTL
+# In-memory dict for the demo; production keeps this in a DB/Redis with a unique key and a TTL
 saved_requests = {}  # idempotency_key -> (request_body, (status, response_body))
 payments = []  # the side effect: every payment actually created
 next_payment_id = itertools.count(1)

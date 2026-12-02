@@ -68,8 +68,20 @@ Without the prefetch, the teacher list ran 6 queries for 5 teachers (one per tea
 `distinct=True` in the counts matters: a school's teachers are reached through classrooms, so a teacher in two rooms would otherwise be counted twice.
 
 ### Tests and tooling
+- Two test files. `apis/tests.py` uses DRF's in-process test client: CRUD, every filter, every detail field, validation, query counts. `apis/test_e2e.py` starts the real app on a free port (`LiveServerTestCase`) and sends real HTTP requests with Basic auth through Python's `urllib`, the way curl or Postman would, so it also covers the network stack, authentication headers and content negotiation. Three choices in it:
+  - `host = "127.0.0.1"`: on Windows, `localhost` tries IPv6 first and waits about 2 s per request before falling back.
+  - A test-only MD5 password hasher (`override_settings`): Basic auth hashes the password on every request, and Django's real hasher is slow on purpose. This took the file from about 65 s to 2 s. It applies to these tests only.
+  - Filter results are checked with `assertCountEqual`, which counts duplicates, so a filter that returns a row twice fails.
 - JSON is the first renderer (the starter listed the browsable HTML renderer first). With HTML first, curl and Postman (`Accept: */*`) got the HTML page, and a delete answered `200` instead of `204`, because the HTML renderer rewrites 204 to 200. Browsers still get the browsable page because they ask for `text/html`. `ContentNegotiationTests` pins both.
-- `ruff.toml` ignores `RUF012`, because Django and DRF declare `Meta.fields` as plain class-level lists by design. It also skips `apis/migrations`, because Django generates those. The starter didn't pass ruff as shipped, so I formatted it first in its own commit (`fc81bd0`).
+- `ruff.toml` ignores `RUF012`, because Django and DRF declare `Meta.fields` as plain class-level lists by design. It also skips `apis/migrations`, because Django generates those. The starter didn't pass ruff as shipped, so I formatted it first, in a commit of its own that changes no behaviour.
+
+## Review notes: kept on purpose
+
+A pre-ship review raised these. Each was weighed and left as it is:
+- Each viewset repeats `if self.action == "retrieve": return <Detail>Serializer`. It is DRF's documented way to pick a serializer per action, and four short copies are easier to read than a shared mixin.
+- `first_name`, `last_name` and `gender` are listed in several serializers and filters. The models share them through the abstract `Person` base; the explicit field lists keep each API shape readable on its own.
+- `apis/admin.py` is the starter's empty file. The admin site is not part of the brief.
+- The starter's files were reformatted by ruff, in their own commit, so the real changes stay easy to find.
 
 ## Production notes
 
