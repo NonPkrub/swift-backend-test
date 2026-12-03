@@ -7,6 +7,7 @@ update, partial update and delete per resource, each listed filter, and each det
 """
 
 import base64
+import html
 import json
 import urllib.error
 import urllib.parse
@@ -411,3 +412,85 @@ class ApiEndToEndTests(LiveServerTestCase):
         )
         _, somchai = self.api("GET", f"/api/v1/teachers/{self.somchai.id}/")
         self.assertEqual(somchai["classrooms"], [])
+
+    def test_manual_steps_12_and_13_over_http(self):
+        """MANUAL_TEST.md steps 5-13 over real HTTP, read back as JSON and as HTML."""
+
+        def create(resource, body):
+            status, row = self.api("POST", f"/api/v1/{resource}/", body)
+            self.assertEqual(status, 201, row)
+            return row["id"]
+
+        sk = create("schools", {"name": "SK school", "short_name": "MT-SK"})
+        tu = create("schools", {"name": "Triam Udom Suksa", "short_name": "MT-TU"})
+        room1 = create("classrooms", {"school": sk, "grade": 10, "room": 1})
+        room2 = create("classrooms", {"school": sk, "grade": 10, "room": 2})
+        room3 = create("classrooms", {"school": tu, "grade": 7, "room": 1})
+        somchai = create(
+            "teachers",
+            {
+                "first_name": "Somchai",
+                "last_name": "J",
+                "gender": "male",
+                "classrooms": [room1, room2],
+            },
+        )
+        anong = create(
+            "teachers",
+            {
+                "first_name": "Anong",
+                "last_name": "Srisuk",
+                "gender": "female",
+                "classrooms": [room1, room3],
+            },
+        )
+        nida = create(
+            "students",
+            {
+                "first_name": "Nida",
+                "last_name": "Chai",
+                "gender": "female",
+                "classroom": room1,
+            },
+        )
+        lone = create(
+            "students", {"first_name": "Lone", "last_name": "Wolf", "gender": "male"}
+        )
+
+        status, _ = self.api(
+            "PATCH", f"/api/v1/teachers/{somchai}/", {"classrooms": [room2]}
+        )
+        self.assertEqual(status, 200)
+        status, _ = self.api(
+            "PUT",
+            f"/api/v1/students/{lone}/",
+            {
+                "first_name": "Lone",
+                "last_name": "Wolf",
+                "gender": "male",
+                "classroom": room2,
+            },
+        )
+        self.assertEqual(status, 200)
+
+        status, _ = self.api("DELETE", f"/api/v1/classrooms/{room1}/")
+        self.assertEqual(status, 204)
+
+        status, student = self.api("GET", f"/api/v1/students/{nida}/")
+        self.assertIsNone(student["classroom"])
+        status, teacher = self.api("GET", f"/api/v1/teachers/{anong}/")
+        self.assertEqual([c["id"] for c in teacher["classrooms"]], [room3])
+
+        # The browsable page a person reads in step 13 shows the same thing.
+        request = urllib.request.Request(
+            f"{self.live_server_url}/api/v1/teachers/{anong}/",
+            headers={"Accept": "text/html", **self.auth},
+        )
+        with urllib.request.urlopen(request) as response:
+            page = html.unescape(response.read().decode())
+        # The page prints the response body in its "response info" block,
+        # after the last header line's </span>, up to </pre>.
+        block = page.split('aria-label="response info"', 1)[1]
+        pre = block.split("</pre>", 1)[0]
+        shown = json.loads(pre.rsplit("</span>", 1)[1])
+        self.assertEqual([c["id"] for c in shown["classrooms"]], [room3])
