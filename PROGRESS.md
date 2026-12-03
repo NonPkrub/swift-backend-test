@@ -27,6 +27,7 @@ How this half was built, in order. Decisions with their reasons are in `NOTES.md
 - Classroom is the only model that stores a School (`docs/adr/0001-school-belongs-to-classroom-only.md`). Deleting a Classroom sets its students' classroom to null; deleting a School deletes its classrooms.
 
 ## Log
+- 12-04: `tests/test_logic.py`, a `unittest` file for Part 1 and the Part 3 demo (7 tests, every docstring example and edge case); README and NOTES name the command. Proven to fail when `IV` is removed from the Roman table (4 gave `IIII`, 1994 gave `MCMXCIIII`).
 - 12-02: pre-ship review. Spec review against the brief, the API spec and the question images found nothing missing or wrong. Standards review: the two test-helper copies were merged, the end-to-end test choices are now in NOTES, and the findings kept on purpose are listed in NOTES with reasons.
 - 12-02: fresh-clone walkthrough. README steps on Windows, then a live server driven with curl and Basic auth: 85 requests over every endpoint, filter, PUT/PATCH and both deletes, all matching `api_exam.md`; session login with CSRF; all 9 browsable pages. The README gained five notes (an install without uv, `winpty` for `createsuperuser` in Git Bash, the JSON-only browsable form, sending Thai bodies from a file in Git Bash, stopping the server before the tests).
 - 12-02: bug fixed. A login opened at `/api-auth/login/` without `?next=` went to `/accounts/profile/`, a 404. `LOGIN_REDIRECT_URL` now points at the API root; `test_login_page_opened_directly_lands_on_the_api` covers it.

@@ -90,10 +90,16 @@ python manage.py check
 
 ### 5. Run the Part 1 exercises and the Part 3 demo
 
-Each file checks itself with `assert`s and prints `all tests passed`.
+Their unit tests run in one command, with a line per test:
 
 ```bash
 cd ..   # back to backend/
+python -m unittest discover -s tests -v
+```
+
+Each file also checks itself with `assert`s and prints `all tests passed` when run on its own:
+
+```bash
 python 1_logic_test/1_find_tailing_zero/main.py
 python 1_logic_test/2_index_of_max/main.py
 python 1_logic_test/3_number_to_thai/main.py
