@@ -643,3 +643,95 @@ class ContentNegotiationTests(APITestCase):
             reverse("v1:school-list"), HTTP_ACCEPT="text/html,*/*;q=0.8"
         )
         self.assertTrue(response["Content-Type"].startswith("text/html"))
+
+
+class ManualTestScriptTests(AuthenticatedTestCase):
+    """MANUAL_TEST.md backend steps 5-13, replayed in order through the API."""
+
+    def post(self, resource, body):
+        response = self.client.post(reverse(f"v1:{resource}-list"), body, format="json")
+        self.assertEqual(response.status_code, status.HTTP_201_CREATED, response.data)
+        return response.data["id"]
+
+    def get(self, resource, pk):
+        response = self.client.get(reverse(f"v1:{resource}-detail", args=[pk]))
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        return response.data
+
+    def test_steps_5_to_13(self):
+        sk = self.post(
+            "school",
+            {"name": "โรงเรียนสวนกุหลาบวิทยาลัย", "short_name": "SK", "address": "Bangkok"},
+        )
+        tu = self.post("school", {"name": "Triam Udom Suksa", "short_name": "TU"})
+        room1 = self.post("classroom", {"school": sk, "grade": 10, "room": 1})
+        room2 = self.post("classroom", {"school": sk, "grade": 10, "room": 2})
+        room3 = self.post("classroom", {"school": tu, "grade": 7, "room": 1})
+        somchai = self.post(
+            "teacher",
+            {
+                "first_name": "สมชาย",
+                "last_name": "ใจดี",
+                "gender": "male",
+                "classrooms": [room1, room2],
+            },
+        )
+        anong = self.post(
+            "teacher",
+            {
+                "first_name": "Anong",
+                "last_name": "Srisuk",
+                "gender": "female",
+                "classrooms": [room1, room3],
+            },
+        )
+        nida = self.post(
+            "student",
+            {
+                "first_name": "Nida",
+                "last_name": "Chai",
+                "gender": "female",
+                "classroom": room1,
+            },
+        )
+        lone = self.post(
+            "student", {"first_name": "Lone", "last_name": "Wolf", "gender": "male"}
+        )
+
+        # Step 9: SK's counts.
+        school = self.get("school", sk)
+        self.assertEqual(
+            (
+                school["classroom_count"],
+                school["teacher_count"],
+                school["student_count"],
+            ),
+            (2, 2, 1),
+        )
+
+        # Step 12, which runs before step 13.
+        response = self.client.patch(
+            reverse("v1:teacher-detail", args=[somchai]),
+            {"classrooms": [room2]},
+            format="json",
+        )
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        response = self.client.put(
+            reverse("v1:student-detail", args=[lone]),
+            {
+                "first_name": "Lone",
+                "last_name": "Wolf",
+                "gender": "male",
+                "classroom": room2,
+            },
+            format="json",
+        )
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+
+        # Step 13: delete classroom 1; Nida is unassigned, Anong keeps only room 3.
+        response = self.client.delete(reverse("v1:classroom-detail", args=[room1]))
+        self.assertEqual(response.status_code, status.HTTP_204_NO_CONTENT)
+        self.assertIsNone(self.get("student", nida)["classroom"])
+        self.assertEqual(
+            [c["id"] for c in self.get("teacher", anong)["classrooms"]], [room3]
+        )
